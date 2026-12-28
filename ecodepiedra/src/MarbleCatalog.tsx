@@ -1,60 +1,25 @@
 // @ts-nocheck
 // GENERADO por build.mjs. Edita ecodepiedra/src y vuelve a construir.
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { addPropertyControls, ControlType } from "framer"
 
-/*@@stones*/
-/* Un solo contexto WebGL dibuja todas las texturas y las copia a cada tarjeta */
-let baker = null
-function drawStone(canvas, kind, w, h, span) {
-    if (!baker || baker.gl.isContextLost()) {
-        const gl = document.createElement("canvas").getContext("webgl2", { preserveDrawingBuffer: true })
-        if (!gl) return
-        glTriangle(gl)
-        baker = { gl, prog: glProgram(gl, BAKE_FRAG) }
-        gl.useProgram(baker.prog.pr)
-    }
-    const { gl, prog } = baker
-    const i = Math.max(0, STONE_IDS.indexOf(kind))
-    gl.canvas.width = canvas.width = w
-    gl.canvas.height = canvas.height = h
-    gl.viewport(0, 0, w, h)
-    gl.uniform2f(prog.u("res"), w, h)
-    gl.uniform1f(prog.u("span"), span)
-    gl.uniform1i(prog.u("k"), i)
-    gl.uniform2f(prog.u("org"), 3.1 + i * 7.7, 2.4 + i * 3.3)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    canvas.getContext("2d").drawImage(gl.canvas, 0, 0)
-}
+/*@@catalogdata*/
+const TONES = ["White", "Cream", "Grey", "Black", "Brown", "Gold", "Blue", "Green", "Red", "Other"]
+const PAGE = 24
 
-function Slab({ stone, w, h, span }) {
-    const ref = useRef(null)
-    const src = stone.photo?.src
-    useEffect(() => {
-        const el = ref.current
-        if (src || !el) return
-        const io = new IntersectionObserver(([e]) => {
-            if (!e.isIntersecting) return
-            io.disconnect()
-            drawStone(el, stone.texture, w, h, span)
-        }, { rootMargin: "300px" })
-        io.observe(el)
-        return () => io.disconnect()
-    }, [src, stone.texture, w, h, span])
-    return src ? <img src={src} alt="" loading="lazy" /> : <canvas ref={ref} aria-hidden="true" />
+function Photo({ base, stone, big }) {
+    const [on, setOn] = useState(false)
+    return (
+        <img
+            src={`${base}/${big ? "l" : "s"}/${stone.file}.webp`}
+            alt={big ? stone.name : ""}
+            loading={big ? "eager" : "lazy"}
+            decoding="async"
+            className={on ? "on" : undefined}
+            onLoad={() => setOn(true)}
+        />
+    )
 }
-
-const TONES = ["White", "Grey", "Black", "Warm", "Color"]
-const STONES = [
-    { name: "Silver Shadow", tone: "Grey", type: "Marble", origin: "Italy", texture: "grey", text: "Medium grey, fine white veins." },
-    { name: "Calacatta Oro", tone: "White", type: "Marble", origin: "Italy", texture: "calacatta", text: "Bright white with touches of gold." },
-    { name: "Nero Marquina", tone: "Black", type: "Marble", origin: "Spain", texture: "nero", text: "Deep black, white lightning." },
-    { name: "Statuario Venato", tone: "White", type: "Marble", origin: "Italy", texture: "statuario", text: "Clean white, bold grey strokes." },
-    { name: "Amber Onyx", tone: "Warm", type: "Onyx", origin: "Iran", texture: "onyx", text: "Honey bands that glow." },
-    { name: "Travertine Beige", tone: "Warm", type: "Travertine", origin: "Turkey", texture: "travertine", text: "Warm bands, natural pores." },
-    { name: "Forest Green", tone: "Color", type: "Granite", origin: "India", texture: "verde", text: "Deep green, a web of light." },
-    { name: "Blue Bahia", tone: "Color", type: "Granite", origin: "Brazil", texture: "bahia", text: "Intense blue, clouds of white." },
-]
 
 const CSS = `
 .edp{--bg:#101014;--ink:#fff;--mut:#a5a3ad;--pill:#28282c;container-type:inline-size;width:100%;color:var(--ink);font-family:Manrope,"Manrope Placeholder",system-ui,sans-serif;font-size:16px;line-height:1.5;text-align:left}
@@ -64,7 +29,20 @@ const CSS = `
 .edp-badge{display:inline-flex;align-items:center;gap:10px;background:var(--pill);border-radius:99px;padding:5px 14px;font-size:13px;color:#d6d5db}
 .edp-badge::before{content:"";width:7px;height:7px;border-radius:2px;background:#fff}
 .edp h2{font-weight:500;font-size:clamp(34px,5.2cqi,60px);line-height:1.12;letter-spacing:-.03em;margin:14px 0 0;max-width:15em;text-wrap:balance}
-.edp-tones{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 28px}
+.edp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:32px 0 28px}
+.edp-tones{display:flex;flex-wrap:wrap;gap:8px}
+.edp-find{position:relative;flex:0 1 300px;margin-left:auto}
+.edp-find input{width:100%;min-height:44px;border:0;border-radius:99px;background:var(--pill);color:#fff;font:inherit;font-size:15px;padding:0 18px 0 44px;outline:none}
+.edp-find input::placeholder{color:var(--mut)}
+.edp-find input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.edp-find svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.edp-count{color:var(--mut);font-size:14px;margin:0 0 18px}
+.edp-more{display:flex;justify-content:center;margin-top:40px}
+.edp-more button{border:0;border-radius:99px;background:#fff;color:#101014;min-height:48px;padding:0 28px;font-size:15px;font-weight:500}
+.edp-more button:hover{background:#e4e3e8}
+.edp-none{color:var(--mut);padding:40px 0}
+.edp-pic img{opacity:0;transition:opacity .5s,transform .9s cubic-bezier(.16,1,.3,1)}
+.edp-pic img.on,.edp-big img{opacity:1}
 .edp-tones button{border:0;border-radius:99px;background:var(--pill);padding:0 20px;min-height:44px;font-size:15px;transition:background .25s,color .25s}
 .edp-tones button:hover{background:#37363e}
 .edp-tones button[aria-pressed=true]{background:#fff;color:#101014}
@@ -95,7 +73,7 @@ const CSS = `
 .edp-nav button:hover{background:#3a3942}
 .edp-nav button:last-child{margin-left:auto}
 @container (max-width:1000px){.edp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@container (max-width:680px){.edp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.edp-name{font-size:16px}}
+@container (max-width:680px){.edp-find{flex-basis:100%;margin-left:0}.edp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.edp-name{font-size:16px}}
 @media(max-width:720px){.edp-in{grid-template-columns:minmax(0,1fr)}.edp-big{min-height:38dvh}.edp-info{padding:20px}.edp-info h3{margin-top:0;font-size:30px}}
 @media(prefers-reduced-motion:reduce){.edp *{transition:none!important}}
 `
@@ -105,49 +83,85 @@ const Icon = ({ d }) => (
 const ARROW = "M4 12 12 4M5.5 4H12v6.5"
 
 /**
- * Eco de Piedra: catálogo de mármol
+ * Eco de Piedra: catálogo con las fotos reales
  *
  * @framerSupportedLayoutWidth any
  * @framerSupportedLayoutHeight auto
  * @framerIntrinsicWidth 1280
  */
 export default function MarbleCatalog(props) {
-    const { badge = "Catalog", title = "Find the stone for your project", stones = STONES, ctaText = "Ask about this stone", ctaLink = "#contact", style } = props
+    const {
+        badge = "Catalog",
+        title = "Find the stone for your project",
+        search = "Search a stone",
+        more = "Show more",
+        ctaText = "Ask about this stone",
+        ctaLink = "#contact",
+        photos = "https://ecodepiedra-fotos.pages.dev",
+        style,
+    } = props
+    const base = photos.replace(/\/+$/, "")
     const [tone, setTone] = useState("All")
+    const [q, setQ] = useState("")
+    const [shown, setShown] = useState(PAGE)
     const [open, setOpen] = useState(-1)
     const dlg = useRef(null)
-    const list = stones.filter((s) => tone === "All" || s.tone === tone)
-    const tones = ["All", ...TONES.filter((t) => stones.some((s) => s.tone === t))]
+    const norm = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    const list = useMemo(() => {
+        const k = norm(q.trim())
+        return STONES.filter((s) => (tone === "All" || s.tone === tone) && (!k || norm(s.name).includes(k)))
+    }, [tone, q])
+    const tones = ["All", ...TONES.filter((t) => STONES.some((s) => s.tone === t))]
     const cur = list[open]
     const step = (d) => setOpen((open + d + list.length) % list.length)
+    useEffect(() => setShown(PAGE), [tone, q])
     useEffect(() => {
         if (cur && !dlg.current.open) dlg.current.showModal()
     }, [cur])
+    // precarga la foto siguiente para que la flecha sea instantánea
+    useEffect(() => {
+        if (!cur) return
+        const n = list[(open + 1) % list.length]
+        if (n) new Image().src = `${base}/l/${n.file}.webp`
+    }, [open, list, base])
     const close = () => dlg.current.close()
     return (
         <section className="edp" style={style}>
             <style>{CSS}</style>
             {badge && <span className="edp-badge">{badge}</span>}
             <h2>{title}</h2>
-            <div className="edp-tones" role="group" aria-label="Filter by tone">
-                {tones.map((t) => (
-                    <button key={t} type="button" aria-pressed={t === tone} onClick={() => setTone(t)}>{t}</button>
-                ))}
+            <div className="edp-bar">
+                <div className="edp-tones" role="group" aria-label="Filter by tone">
+                    {tones.map((t) => (
+                        <button key={t} type="button" aria-pressed={t === tone} onClick={() => setTone(t)}>{t}</button>
+                    ))}
+                </div>
+                <label className="edp-find">
+                    <Icon d="M7 12.5A5.5 5.5 0 1 0 7 1.5a5.5 5.5 0 0 0 0 11ZM11 11l3.5 3.5" />
+                    <input type="search" value={q} placeholder={search} aria-label={search} onChange={(e) => setQ(e.target.value)} />
+                </label>
             </div>
+            <p className="edp-count" aria-live="polite">{list.length} {list.length === 1 ? "stone" : "stones"}</p>
+            {list.length === 0 && <p className="edp-none">No stones match “{q}”.</p>}
             <ul className="edp-grid">
-                {list.map((s, i) => (
-                    <li key={s.name + i}>
+                {list.slice(0, shown).map((s, i) => (
+                    <li key={s.file}>
                         <button type="button" className="edp-card" onClick={() => setOpen(i)}>
                             <span className="edp-pic">
-                                <Slab stone={s} w={560} h={700} span={2} />
+                                <Photo base={base} stone={s} />
                                 <span className="edp-go"><Icon d={ARROW} /></span>
                             </span>
                             <span className="edp-name">{s.name}</span>
-                            <span className="edp-sub">{[s.type, s.origin].filter(Boolean).join(", ")}</span>
+                            <span className="edp-sub">{[s.tone, s.type].filter(Boolean).join(" · ")}</span>
                         </button>
                     </li>
                 ))}
             </ul>
+            {shown < list.length && (
+                <div className="edp-more">
+                    <button type="button" onClick={() => setShown(shown + PAGE)}>{more} ({list.length - shown})</button>
+                </div>
+            )}
             <dialog
                 ref={dlg}
                 className="edp-dlg"
@@ -158,7 +172,7 @@ export default function MarbleCatalog(props) {
             >
                 {cur && (
                     <div className="edp-in">
-                        <div className="edp-big"><Slab key={cur.name} stone={cur} w={1100} h={1200} span={3} /></div>
+                        <div className="edp-big"><Photo key={cur.file} base={base} stone={cur} big /></div>
                         <div className="edp-info">
                             <div className="edp-nav">
                                 <button type="button" aria-label="Previous stone" onClick={() => step(-1)}><Icon d="M10 3 5 8l5 5" /></button>
@@ -166,11 +180,9 @@ export default function MarbleCatalog(props) {
                                 <button type="button" aria-label="Close" onClick={close}><Icon d="m4 4 8 8M12 4l-8 8" /></button>
                             </div>
                             <h3>{cur.name}</h3>
-                            <p>{cur.text}</p>
                             <dl>
-                                <dt>Type</dt><dd>{cur.type}</dd>
-                                <dt>Origin</dt><dd>{cur.origin}</dd>
                                 <dt>Tone</dt><dd>{cur.tone}</dd>
+                                {cur.type && (<><dt>Type</dt><dd>{cur.type}</dd></>)}
                             </dl>
                             <a className="edp-cta" href={ctaLink} onClick={close}>{ctaText}<i><Icon d={ARROW} /></i></a>
                         </div>
@@ -184,23 +196,9 @@ export default function MarbleCatalog(props) {
 addPropertyControls(MarbleCatalog, {
     badge: { type: ControlType.String, title: "Etiqueta", defaultValue: "Catalog" },
     title: { type: ControlType.String, title: "Título", defaultValue: "Find the stone for your project" },
+    search: { type: ControlType.String, title: "Buscador", defaultValue: "Search a stone" },
+    more: { type: ControlType.String, title: "Cargar más", defaultValue: "Show more" },
     ctaText: { type: ControlType.String, title: "Botón", defaultValue: "Ask about this stone" },
     ctaLink: { type: ControlType.Link, title: "Enlace", defaultValue: "#contact" },
-    stones: {
-        type: ControlType.Array,
-        title: "Piedras",
-        control: {
-            type: ControlType.Object,
-            controls: {
-                name: { type: ControlType.String, title: "Nombre" },
-                photo: { type: ControlType.ResponsiveImage, title: "Foto real" },
-                texture: { type: ControlType.Enum, title: "Textura", options: STONE_IDS },
-                tone: { type: ControlType.Enum, title: "Tono", options: TONES },
-                type: { type: ControlType.String, title: "Tipo" },
-                origin: { type: ControlType.String, title: "Origen" },
-                text: { type: ControlType.String, title: "Texto", displayTextArea: true },
-            },
-        },
-        defaultValue: STONES,
-    },
+    photos: { type: ControlType.String, title: "Sitio de fotos", defaultValue: "https://ecodepiedra-fotos.pages.dev" },
 })

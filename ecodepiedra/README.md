@@ -5,7 +5,9 @@ Componentes de código para Framer. No usan librerías ni archivos externos.
 | Archivo | Qué es |
 | --- | --- |
 | `framer/MarbleScroll.tsx` | **El principal.** Animación controlada por el scroll: textura de cerca, bloque gris, corte, ocho piedras una por una y botón al catálogo. |
-| `framer/MarbleCatalog.tsx` | Catálogo con filtros por tono y ventana de detalle. |
+| `framer/MarbleCatalog.tsx` | Catálogo con las 187 fotos reales, buscador, filtros por tono, cargar más y ventana de detalle. |
+| `fotos/` | Las 187 fotos en WebP (`s/` miniatura de 640 px, `l/` grande de 1280 px). Se publican en Cloudflare Pages. |
+| `piedras.csv` | Lista para revisar nombres, tonos y tipos. |
 | `framer/MarbleHero.tsx` | Alternativa: versión corta que se repite sola (15 s), para un panel. |
 | `video/marble.mp4` | La versión corta en video (720 × 860, sin audio). |
 
@@ -32,3 +34,17 @@ Las ocho piedras, su tipo y su origen vienen de la sección "Our collection" de 
 ## Cambiar el código
 
 Edita `src/` y ejecuta `node build.mjs`, que vuelve a armar los archivos de `framer/`.
+
+## Fotos del catálogo
+
+Las fotos no van dentro de Framer, se publican aparte en Cloudflare Pages y el catálogo las carga de ahí.
+
+```
+cd ecodepiedra
+npx wrangler pages project create ecodepiedra-fotos --production-branch main   # solo la primera vez
+npx wrangler pages deploy fotos --project-name ecodepiedra-fotos --branch main
+```
+
+Si Cloudflare da otra dirección que `https://ecodepiedra-fotos.pages.dev`, cámbiala en la propiedad **Sitio de fotos** del catálogo en Framer.
+
+Los nombres, tonos y tipos están en `src/catalogdata.js`. El tono sale del nombre de la piedra y, si el nombre no lo dice, del color de la foto. El tipo solo se pone cuando el nombre lo dice (ónix, caliza, cuarcita…).
