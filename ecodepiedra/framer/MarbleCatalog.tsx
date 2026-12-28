@@ -212,7 +212,7 @@ function Photo({ base, stone, big }) {
 }
 
 const CSS = `
-.edp{--bg:#101014;--ink:#fff;--mut:#a5a3ad;--pill:#28282c;container-type:inline-size;width:100%;color:var(--ink);font-family:Manrope,"Manrope Placeholder",system-ui,sans-serif;font-size:16px;line-height:1.5;text-align:left}
+.edp{box-sizing:border-box;--bg:#101014;--ink:#fff;--mut:#a5a3ad;--pill:#28282c;container-type:inline-size;width:100%;color:var(--ink);font-family:Manrope,"Manrope Placeholder",system-ui,sans-serif;font-size:16px;line-height:1.5;text-align:left}
 .edp *{box-sizing:border-box;min-width:0}
 .edp button,.edp a{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
 .edp :focus-visible{outline:2px solid #fff;outline-offset:3px}
@@ -288,6 +288,8 @@ export default function MarbleCatalog(props) {
         ctaText = "Ask about this stone",
         ctaLink = "#contact",
         photos = "https://ecodepiedra-fotos.pages.dev",
+        background = "#101014",
+        padding = 64,
         style,
     } = props
     const base = photos.replace(/\/+$/, "")
@@ -316,7 +318,7 @@ export default function MarbleCatalog(props) {
     }, [open, list, base])
     const close = () => dlg.current.close()
     return (
-        <section className="edp" style={style}>
+        <section className="edp" style={{ ...style, background, padding: `${padding}px clamp(20px, 5vw, ${padding}px)` }}>
             <style>{CSS}</style>
             {badge && <span className="edp-badge">{badge}</span>}
             <h2>{title}</h2>
@@ -391,4 +393,6 @@ addPropertyControls(MarbleCatalog, {
     ctaText: { type: ControlType.String, title: "Botón", defaultValue: "Ask about this stone" },
     ctaLink: { type: ControlType.Link, title: "Enlace", defaultValue: "#contact" },
     photos: { type: ControlType.String, title: "Sitio de fotos", defaultValue: "https://ecodepiedra-fotos.pages.dev" },
+    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#101014" },
+    padding: { type: ControlType.Number, title: "Margen", defaultValue: 64, min: 0, max: 200, step: 4, unit: "px" },
 })
