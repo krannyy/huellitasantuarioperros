@@ -53,10 +53,11 @@ vec3 stone(int k,vec2 p){
     o=mix(o,vec3(.36,.17,.09),.55*smoothstep(.07,0.,e.y)*smoothstep(.3,.6,g));
     o=mix(o,vec3(.95,.87,.70),.6*vein(p*2.5,.03,8.));o=mix(o,vec3(.33,.15,.10),.6*vein(rot(.5)*p*1.7,.018,3.));
   }else if(k==6){ // travertino
-    vec2 q=vec2(p.x*.35,p.y*5.+fbm(p*vec2(.8,1.2))*1.6);
-    float b=fbm(q),b2=fbm(q*vec2(1.5,3.5)+9.);
-    o=mix(vec3(.55,.42,.29),vec3(.84,.75,.61),smoothstep(.25,.72,b*.65+b2*.35));
-    float h=smoothstep(.70,.80,vn(p*vec2(16.,58.)))*smoothstep(.5,.62,b2);o*=1.-.55*h;
+    vec2 q=vec2(p.x*.45,p.y*4.2+fbm(p*vec2(.8,1.2))*1.1);
+    float b=fbm(q),b2=fbm(q*vec2(1.7,4.5)+9.),cl=fbm(p*vec2(3.,7.)+4.);
+    o=mix(vec3(.60,.50,.39),vec3(.86,.80,.70),smoothstep(.25,.72,b*.5+b2*.25+cl*.25));
+    o=mix(o,vec3(.93,.90,.84),.45*smoothstep(.55,.72,b2));
+    float h=smoothstep(.60,.80,fbm(p*vec2(22.,95.)))*smoothstep(.46,.60,fbm(q*vec2(2.,2.)+3.));o*=1.-.5*h;
   }else if(k==7){ // crema
     o=mix(vec3(.72,.62,.49),vec3(.88,.81,.69),smoothstep(.2,.75,c*.6+g*.4));
     o=mix(o,vec3(.95,.91,.83),.5*vein(p*2.2,.05,2.));o=mix(o,vec3(.58,.41,.26),.5*vein(rot(.7)*p*1.8,.012,7.));

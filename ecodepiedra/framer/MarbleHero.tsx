@@ -58,10 +58,11 @@ vec3 stone(int k,vec2 p){
     o=mix(o,vec3(.36,.17,.09),.55*smoothstep(.07,0.,e.y)*smoothstep(.3,.6,g));
     o=mix(o,vec3(.95,.87,.70),.6*vein(p*2.5,.03,8.));o=mix(o,vec3(.33,.15,.10),.6*vein(rot(.5)*p*1.7,.018,3.));
   }else if(k==6){ // travertino
-    vec2 q=vec2(p.x*.35,p.y*5.+fbm(p*vec2(.8,1.2))*1.6);
-    float b=fbm(q),b2=fbm(q*vec2(1.5,3.5)+9.);
-    o=mix(vec3(.55,.42,.29),vec3(.84,.75,.61),smoothstep(.25,.72,b*.65+b2*.35));
-    float h=smoothstep(.70,.80,vn(p*vec2(16.,58.)))*smoothstep(.5,.62,b2);o*=1.-.55*h;
+    vec2 q=vec2(p.x*.45,p.y*4.2+fbm(p*vec2(.8,1.2))*1.1);
+    float b=fbm(q),b2=fbm(q*vec2(1.7,4.5)+9.),cl=fbm(p*vec2(3.,7.)+4.);
+    o=mix(vec3(.60,.50,.39),vec3(.86,.80,.70),smoothstep(.25,.72,b*.5+b2*.25+cl*.25));
+    o=mix(o,vec3(.93,.90,.84),.45*smoothstep(.55,.72,b2));
+    float h=smoothstep(.60,.80,fbm(p*vec2(22.,95.)))*smoothstep(.46,.60,fbm(q*vec2(2.,2.)+3.));o*=1.-.5*h;
   }else if(k==7){ // crema
     o=mix(vec3(.72,.62,.49),vec3(.88,.81,.69),smoothstep(.2,.75,c*.6+g*.4));
     o=mix(o,vec3(.95,.91,.83),.5*vein(p*2.2,.05,2.));o=mix(o,vec3(.58,.41,.26),.5*vein(rot(.7)*p*1.8,.012,7.));
@@ -118,9 +119,9 @@ void main(){o=vec4(stone(k,org+(gl_FragCoord.xy-.5*res)/res.x*span),1.);}`
 const LOOP = 15 // segundos; el final empata con el inicio
 const SLABS = 6
 
-const HERO_FRAG = `#version 300 es
+const heroFrag = (N, aa) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;
-#define N ${SLABS}
+#define N ${N}
 uniform vec2 res;uniform vec3 bg,ro;uniform mat3 cam;uniform float foc;uniform sampler2DArray tex;
 uniform vec3 B;              // medio tamano de cada placa
 uniform vec4 S[N];           // xyz centro, w giro en y
@@ -128,7 +129,8 @@ uniform float cutY[N];       // hasta donde bajo el corte i (entre la placa i y 
 uniform float own[N];        // 0 = gris del bloque, 1 = su propia textura
 uniform float gap;           // 0 = bloque cerrado
 uniform float wire[N];       // brillo del hilo
-uniform int kind[N];
+uniform float relief;        // brillo que sigue las vetas
+uniform float pin;           // 1 = pantalla completa: funde los bordes con la pagina
 out vec4 o;
 vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);}
 vec2 box(vec3 r,vec3 d,out vec3 n){vec3 m=1./d,k=abs(m)*B,a=-m*r-k,b=-m*r+k;float t=max(max(a.x,a.y),a.z),f=min(min(b.x,b.y),b.z);
@@ -154,10 +156,11 @@ vec3 surf(vec3 r,vec3 d,float t,int id,vec3 n,bool cheap){
   float zb=p.z+B.z*float(N-1-2*id),L=B.z*float(N);
   vec2 uvO=an.z>.5?p.xy:an.x>.5?vec2(sign(p.x)*(B.x+B.z-p.z),p.y):vec2(p.x,sign(p.y)*(B.y+B.z-p.z));
   vec2 uvB=an.z>.5?p.xy:an.x>.5?vec2(sign(p.x)*(B.x+L-zb),p.y):vec2(p.x,sign(p.y)*(B.y+L-zb));
-  vec3 cb=texture(tex,vec3(uvB/4.2+.5,0.)).rgb;
+  vec3 cb=texture(tex,vec3(uvB/4.5+.5,0.)).rgb;
   float front=own[id]*1.5;float dist=(p.y/B.y*.5+.5)*.8+.2*cb.r;
   float k=an.z>.5&&!(id==0&&n.z>0.)&&!(id==N-1&&n.z<0.)?1.:smoothstep(front+.03,front-.03,dist);
-  vec3 co=texture(tex,vec3(uvO/4.2+.5,float(kind[id]))).rgb;
+  vec3 co=texture(tex,vec3(uvO/4.5+.5,float(id))).rgb;
+  if(id==0&&n.z>0.){vec2 m=p.xy/1.6;vec2 q=smoothstep(.5,.44,abs(m));co=cb=mix(cb,texture(tex,vec3(m+.5,float(N))).rgb,q.x*q.y);}
   vec3 alb=mix(cb,co,k*step(.001,own[id]+gap));alb*=alb*1.12;
   // cortes
   float above=p.y,open=smoothstep(0.,.05,gap),kerf=0.,glow=0.;
@@ -168,6 +171,10 @@ vec3 surf(vec3 r,vec3 d,float t,int id,vec3 n,bool cheap){
   // canto pulido
   vec3 e=smoothstep(B-.022,B,abs(p));e.z*=max(open,0.);if(id==0&&p.z>0.||id==N-1&&p.z<0.)e.z=smoothstep(B.z-.022,B.z,abs(p.z));
   vec3 nn=ry(normalize(n+e*sign(p)*.8),S[id].w);
+  if(relief>0.&&an.z>.5&&!cheap){vec2 h=vec2(.006,0);float a=dot(co,vec3(.33));
+    float gx=dot(texture(tex,vec3((uvO+h.xy)/4.5+.5,float(id))).rgb-texture(tex,vec3((uvO-h.xy)/4.5+.5,float(id))).rgb,vec3(.33));
+    float gy=dot(texture(tex,vec3((uvO+h.yx)/4.5+.5,float(id))).rgb-texture(tex,vec3((uvO-h.yx)/4.5+.5,float(id))).rgb,vec3(.33));
+    nn=normalize(nn-relief*ry(vec3(gx,gy,0.),S[id].w));}
   vec3 l=normalize(vec3(-.55,.75,.72));
   float sh=shade(w+nn*.004,l,id),dif=max(dot(nn,l),0.),dif2=max(dot(nn,normalize(vec3(1.,.25,.15))),0.);
   // entre placas pegadas casi no entra luz
@@ -181,14 +188,14 @@ vec3 surf(vec3 r,vec3 d,float t,int id,vec3 n,bool cheap){
 vec3 ray(vec2 f){
   vec2 q=(f-.5*res)/min(res.y,res.x*1.12);vec3 d=normalize(cam*vec3(q,-foc));
   int id;vec3 n;float t=hit(ro,d,id,n);
-  float vig=length((f/res-vec2(.5,.52))*vec2(1.,.9));vec3 back=bg*bg+vec3(.030,.031,.038)*smoothstep(.75,0.,vig);
+  float vig=length((f/res-vec2(.5,.52))*vec2(1.,.9));float ey=f.y/res.y,edge=mix(1.,smoothstep(0.,.3,ey)*smoothstep(1.,.7,ey),pin);vec3 back=bg*bg+vec3(.030,.031,.038)*smoothstep(.75,0.,vig)*edge;
   vec3 c=back;float fy=-1.16;
   if(id>=0)c=surf(ro,d,t,id,n,false);
   else if(d.y<0.){float tf=(fy-ro.y)/d.y;vec3 w=ro+d*tf;
     float s=shade(w,normalize(vec3(-.25,1.,.35)),-1);
     c=back*(.25+.75*s);
     vec3 r2=reflect(d,vec3(0,1,0));int j;vec3 m;float h=hit(w,r2,j,m);
-    if(h<1e4)c+=surf(w,r2,h,j,m,true)*.20*exp(-1.5*(w.y+r2.y*h-fy));
+    if(h<1e4)c+=surf(w,r2,h,j,m,true)*.20*exp(-1.5*(w.y+r2.y*h-fy))*mix(1.,smoothstep(0.,.22,ey),pin);
     c=mix(c,back,smoothstep(3.,7.5,length(w.xz)));}
   // el hilo que corta, visto fuera de la piedra
   for(int i=0;i<N-1;i++){if(wire[i]<=0.)continue;vec3 a=vec3(0,cutY[i],S[i].z-B.z);a=ry(vec3(0,cutY[i],0)+vec3(0,0,-B.z),S[i].w)+vec3(S[i].x,0,S[i].z);
@@ -198,7 +205,7 @@ vec3 ray(vec2 f){
     c+=wire[i]*L*vec3(1.,.95,.86)*(smoothstep(px*1.6,0.,ds)*1.1+.10*exp(-ds*38.));}
   return c;}
 void main(){
-  vec3 c=vec3(0);c+=ray(gl_FragCoord.xy+vec2(.125,.375));c+=ray(gl_FragCoord.xy+vec2(-.375,.125));c+=ray(gl_FragCoord.xy+vec2(.375,-.125));c+=ray(gl_FragCoord.xy+vec2(-.125,-.375));c*=.25;
+  vec3 c=vec3(0);${(aa === 2 ? [[0.25, 0.25], [-0.25, -0.25]] : [[0.125, 0.375], [-0.375, 0.125], [0.375, -0.125], [-0.125, -0.375]]).map((o) => `c+=ray(gl_FragCoord.xy+vec2(${o}));`).join("")}c/=${aa}.;
   c=c/(1.+max(c-.6,0.)*.75);c=sqrt(max(c,0.));
   c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
   o=vec4(c,1.);}`
@@ -244,11 +251,28 @@ function heroState(t, mx, my) {
     }
 }
 
+/* Copia una foto a la capa de textura: la cara completa al centro y espejos alrededor para los cantos */
+function photoTile(img, Z) {
+    const c = document.createElement("canvas")
+    c.width = c.height = Z
+    const x = c.getContext("2d"), w = (1.72 / 4.5) * Z, h = (2.24 / 4.5) * Z
+    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh = h / k
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        x.save()
+        x.translate(Z / 2 + i * w, Z / 2 + j * h)
+        x.scale(i ? -1 : 1, j ? -1 : 1)
+        x.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, -w / 2 - 0.5, -h / 2 - 0.5, w + 1, h + 1)
+        x.restore()
+    }
+    return c
+}
+
 /* Monta la animacion en un <canvas>. Devuelve { render(t), play(), stop(), destroy() }. */
 function mountHero(canvas, opts) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: !!opts.keep, powerPreference: "high-performance" })
     if (!gl) return null
-    let main, tex, raf = 0, t0 = 0, now = 0, mx = 0, my = 0, tx = 0, ty = 0
+    const kinds = opts.kinds || [0, 1, 2, 5, 4, 3], n = kinds.length, state = opts.state || ((t) => heroState(((t % LOOP) + LOOP) % LOOP, mx, my))
+    let main, tex, dead = false, quality = 1, slow = 0, raf = 0, t0 = 0, now = 0, mx = 0, my = 0, tx = 0, ty = 0
     // Primero se hornean las texturas una sola vez; asi cada cuadro es ligero en el celular
     function init() {
         glTriangle(gl)
@@ -256,17 +280,19 @@ function mountHero(canvas, opts) {
         const bake = glProgram(gl, BAKE_FRAG)
         tex = gl.createTexture()
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex)
-        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Z)) + 1, gl.RGBA8, Z, Z, SLABS)
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Z)) + 1, gl.RGBA8, Z, Z, n + 1)
         const fb = gl.createFramebuffer()
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
         gl.useProgram(bake.pr)
         gl.viewport(0, 0, Z, Z)
         gl.uniform2f(bake.u("res"), Z, Z)
-        gl.uniform1f(bake.u("span"), 4.2)
-        for (let i = 0; i < SLABS; i++) {
+        // la ultima capa es un acercamiento de la primera piedra, para verla de cerca sin que se pixele
+        for (let i = 0; i <= n; i++) {
+            const k = kinds[i % n]
             gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
-            gl.uniform1i(bake.u("k"), i)
-            gl.uniform2f(bake.u("org"), 3.1 + i * 7.7, 2.4 + i * 3.3)
+            gl.uniform1f(bake.u("span"), i === n ? 1.6 : 4.5)
+            gl.uniform1i(bake.u("k"), k)
+            gl.uniform2f(bake.u("org"), 3.1 + k * 7.7, 2.4 + k * 3.3)
             gl.drawArrays(gl.TRIANGLES, 0, 3)
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -277,12 +303,34 @@ function mountHero(canvas, opts) {
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT)
         const an = gl.getExtension("EXT_texture_filter_anisotropic")
         if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 8)
-        main = glProgram(gl, HERO_FRAG)
+        main = glProgram(gl, heroFrag(n, opts.aa || 4))
+        ;(opts.photos || []).forEach((src, i) => {
+            if (!src || i >= n) return
+            const img = new Image()
+            img.crossOrigin = "anonymous"
+            img.onload = () => {
+                if (dead || gl.isContextLost()) return
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+                gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex)
+                const put = (layer, c) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, Z, Z, 1, gl.RGBA, gl.UNSIGNED_BYTE, c)
+                const tile = photoTile(img, Z)
+                put(i, tile)
+                if (i === 0) {
+                    const m = document.createElement("canvas"), q = (1.6 / 4.5) * Z
+                    m.width = m.height = Z
+                    m.getContext("2d").drawImage(tile, (Z - q) / 2, (Z - q) / 2, q, q, 0, 0, Z, Z)
+                    put(n, m)
+                }
+                gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+                render(now)
+            }
+            img.src = src
+        })
     }
     init()
     function render(t) {
         if (gl.isContextLost()) return
-        const w = canvas.width, h = canvas.height, s = heroState(((t % LOOP) + LOOP) % LOOP, mx, my), u = main.u
+        const w = canvas.width, h = canvas.height, s = state(t, w / h, mx, my), u = main.u
         gl.viewport(0, 0, w, h)
         gl.useProgram(main.pr)
         gl.uniform2f(u("res"), w, h)
@@ -296,13 +344,14 @@ function mountHero(canvas, opts) {
         gl.uniform1fv(u("own"), s.own)
         gl.uniform1fv(u("wire"), s.wire)
         gl.uniform1f(u("gap"), s.gap)
-        gl.uniform1iv(u("kind"), [0, 1, 2, 5, 4, 3])
+        gl.uniform1f(u("relief"), opts.relief || 0)
+        gl.uniform1f(u("pin"), opts.pin ? 1 : 0)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
     function resize() {
         const r = canvas.getBoundingClientRect(), k = Math.min(opts.dpr || 1.5, window.devicePixelRatio || 1)
         // tope de pixeles para que no se trabe en pantallas enormes
-        const f = Math.min(1, Math.sqrt(1.1e6 / Math.max(1, r.width * r.height * k * k)))
+        const f = Math.min(1, Math.sqrt((opts.maxPixels || 1.1e6) / Math.max(1, r.width * r.height * k * k))) * quality
         const w = Math.max(2, Math.round(r.width * k * f)), h = Math.max(2, Math.round(r.height * k * f))
         if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h }
         render(now)
@@ -312,12 +361,21 @@ function mountHero(canvas, opts) {
         tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))
         ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1))
     }
+    let last = null
     function frame(ts) {
-        now += Math.min(0.1, (ts - (t0 || ts)) / 1000) * (opts.speed || 1)
+        const dt = Math.min(100, ts - (t0 || ts))
+        // si el equipo no da abasto, baja la resolucion en vez de trabarse
+        if (t0 && quality > 0.5) {
+            slow = ts - t0 > 30 && last !== null ? slow + 1 : Math.max(0, slow - 0.5)
+            if (slow > 14) { quality *= 0.8; slow = 0; resize() }
+        }
         t0 = ts
         mx += (tx - mx) * 0.05
         my += (ty - my) * 0.05
-        render(now)
+        now = opts.clock ? opts.clock(now, dt) : now + (dt / 1000) * (opts.speed || 1)
+        const key = now.toFixed(4) + mx.toFixed(3) + my.toFixed(3)
+        if (key !== last) render(now)
+        last = key
         raf = requestAnimationFrame(frame)
     }
     const lost = (e) => { e.preventDefault(); cancelAnimationFrame(raf) }
@@ -331,6 +389,7 @@ function mountHero(canvas, opts) {
         play: () => { if (!raf) { t0 = 0; raf = requestAnimationFrame(frame) } },
         stop: () => { cancelAnimationFrame(raf); raf = 0 },
         destroy: () => {
+            dead = true
             cancelAnimationFrame(raf)
             window.removeEventListener("pointermove", move)
             canvas.removeEventListener("webglcontextlost", lost)
