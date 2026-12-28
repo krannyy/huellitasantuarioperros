@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import { addPropertyControls, ControlType, RenderTarget } from "framer"
 
 /* Texturas de piedra por código (GLSL). Las usan la animación y el catálogo. */
-const STONE_IDS = ["grey", "calacatta", "verde", "rosso", "nero", "siena", "travertine", "crema", "emperador", "statuario", "carnico", "rosa"]
+const STONE_IDS = ["grey", "calacatta", "verde", "rosso", "nero", "siena", "travertine", "crema", "emperador", "statuario", "carnico", "rosa", "onyx", "bahia"]
 
 const STONE_GLSL = `
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -79,10 +79,20 @@ vec3 stone(int k,vec2 p){
     vec2 q=rot(1.)*p*vec2(1.,.55);
     o=mix(vec3(.075,.078,.085),vec3(.19,.195,.205),smoothstep(.25,.75,c*.6+g*.4));
     o=mix(o,vec3(.88,.875,.86),.9*vein(q*1.4,.035,6.));o=mix(o,vec3(.62),.55*vein(q*3.4,.022,3.));
-  }else{ // rosa
+  }else if(k==11){ // rosa
     vec2 q=rot(.5)*p*vec2(1.,.6);
     o=mix(vec3(.70,.47,.40),vec3(.90,.75,.68),smoothstep(.25,.72,c*.7+g*.3));
     o=mix(o,vec3(.96,.90,.86),.6*vein(q*1.8,.07,2.));o=mix(o,vec3(.45,.27,.25),.55*vein(q*2.4,.018,5.));
+  }else if(k==12){ // onix ambar
+    vec2 q=warp(rot(.35)*p*vec2(.7,1.7),1.7,4.);float b=fbm(q*1.6),r=.5+.5*sin(q.y*13.+b*9.);
+    o=mix(vec3(.50,.22,.06),vec3(.93,.64,.27),smoothstep(.2,.75,b*.7+r*.3));
+    o=mix(o,vec3(.98,.88,.66),.7*smoothstep(.62,.95,r)*smoothstep(.38,.6,c));
+    o=mix(o,vec3(.30,.10,.03),.6*vein(q*1.2,.035,2.));o=mix(o,vec3(1.,.95,.82),.6*vein(p*2.1,.03,7.));
+  }else if(k==13){ // azul
+    vec2 q=warp(rot(.5)*p*vec2(1.,1.5),1.8,6.);float b=fbm(q*1.4),sp=fbm(warp(p*9.,1.2,2.)),fi=fbm(p*34.);
+    o=mix(vec3(.045,.12,.27),vec3(.25,.45,.68),smoothstep(.3,.68,b*.35+sp*.45+fi*.2));
+    o=mix(o,vec3(.74,.79,.83),.8*smoothstep(.50,.70,b*.75+sp*.25));
+    o=mix(o,vec3(.03,.05,.09),.7*smoothstep(.60,.70,sp*.5+fi*.5));o=mix(o,vec3(.58,.45,.32),.45*vein(p*1.8,.06,9.));
   }
   return clamp(o*(.94+.12*f),0.,1.);
 }`
@@ -416,7 +426,7 @@ function toRgb(color) {
  * @framerIntrinsicHeight 740
  */
 export default function MarbleHero(props) {
-    const { background = "#0F0E13", speed = 1, radius = 10, label = "A grey marble block is cut and opens into six different stones", style } = props
+    const { background = "#101014", speed = 1, radius = 10, label = "A grey marble block is cut and opens into six different stones", style } = props
     const ref = useRef(null)
     useEffect(() => {
         const canvas = ref.current
@@ -449,7 +459,7 @@ export default function MarbleHero(props) {
 }
 
 addPropertyControls(MarbleHero, {
-    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#0F0E13" },
+    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#101014" },
     speed: { type: ControlType.Number, title: "Velocidad", defaultValue: 1, min: 0.3, max: 2, step: 0.1 },
     radius: { type: ControlType.Number, title: "Esquinas", defaultValue: 10, min: 0, max: 60 },
     label: { type: ControlType.String, title: "Descripción", defaultValue: "A grey marble block is cut and opens into six different stones" },

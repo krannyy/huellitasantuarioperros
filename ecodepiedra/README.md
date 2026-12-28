@@ -15,7 +15,7 @@ Componentes de código para Framer. No usan librerías ni archivos externos.
 2. Arrastra el componente al inicio de la página, con ancho **Fill** y alto **Auto**. Reemplaza la sección actual, porque ya trae tu título. El menú y el logo van encima.
 3. **Importante:** todos los marcos que lo contienen deben tener **Overflow: Visible**. Con Hidden, la animación no se queda fija al bajar.
 4. Repite con `MarbleCatalog.tsx` debajo, con ancho **Fill** y alto **Auto**. Ponle a esa sección el ancla `catalog`, que es a donde lleva el botón final.
-5. En las propiedades del catálogo, pon en **Enlace** tu página o sección de contacto.
+5. El botón de cada piedra lleva a `#contact`, que ya existe en tu página.
 
 En el lienzo de Framer se ve un cuadro fijo a propósito. Usa **Preview** para verla moverse.
 
@@ -27,7 +27,7 @@ En el lienzo de Framer se ve un cuadro fijo a propósito. Usa **Preview** para v
 
 ## Antes de publicar
 
-Las piedras, sus orígenes y sus textos son ejemplos. Cámbialos por tu inventario.
+Las ocho piedras, su tipo y su origen vienen de la sección "Our collection" de ecodepiedra.com. Las texturas son ilustrativas y los textos cortos son una propuesta: sube fotos reales de tus placas y revisa los textos.
 
 ## Cambiar el código
 

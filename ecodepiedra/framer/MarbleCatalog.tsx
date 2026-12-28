@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { addPropertyControls, ControlType } from "framer"
 
 /* Texturas de piedra por código (GLSL). Las usan la animación y el catálogo. */
-const STONE_IDS = ["grey", "calacatta", "verde", "rosso", "nero", "siena", "travertine", "crema", "emperador", "statuario", "carnico", "rosa"]
+const STONE_IDS = ["grey", "calacatta", "verde", "rosso", "nero", "siena", "travertine", "crema", "emperador", "statuario", "carnico", "rosa", "onyx", "bahia"]
 
 const STONE_GLSL = `
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -79,10 +79,20 @@ vec3 stone(int k,vec2 p){
     vec2 q=rot(1.)*p*vec2(1.,.55);
     o=mix(vec3(.075,.078,.085),vec3(.19,.195,.205),smoothstep(.25,.75,c*.6+g*.4));
     o=mix(o,vec3(.88,.875,.86),.9*vein(q*1.4,.035,6.));o=mix(o,vec3(.62),.55*vein(q*3.4,.022,3.));
-  }else{ // rosa
+  }else if(k==11){ // rosa
     vec2 q=rot(.5)*p*vec2(1.,.6);
     o=mix(vec3(.70,.47,.40),vec3(.90,.75,.68),smoothstep(.25,.72,c*.7+g*.3));
     o=mix(o,vec3(.96,.90,.86),.6*vein(q*1.8,.07,2.));o=mix(o,vec3(.45,.27,.25),.55*vein(q*2.4,.018,5.));
+  }else if(k==12){ // onix ambar
+    vec2 q=warp(rot(.35)*p*vec2(.7,1.7),1.7,4.);float b=fbm(q*1.6),r=.5+.5*sin(q.y*13.+b*9.);
+    o=mix(vec3(.50,.22,.06),vec3(.93,.64,.27),smoothstep(.2,.75,b*.7+r*.3));
+    o=mix(o,vec3(.98,.88,.66),.7*smoothstep(.62,.95,r)*smoothstep(.38,.6,c));
+    o=mix(o,vec3(.30,.10,.03),.6*vein(q*1.2,.035,2.));o=mix(o,vec3(1.,.95,.82),.6*vein(p*2.1,.03,7.));
+  }else if(k==13){ // azul
+    vec2 q=warp(rot(.5)*p*vec2(1.,1.5),1.8,6.);float b=fbm(q*1.4),sp=fbm(warp(p*9.,1.2,2.)),fi=fbm(p*34.);
+    o=mix(vec3(.045,.12,.27),vec3(.25,.45,.68),smoothstep(.3,.68,b*.35+sp*.45+fi*.2));
+    o=mix(o,vec3(.74,.79,.83),.8*smoothstep(.50,.70,b*.75+sp*.25));
+    o=mix(o,vec3(.03,.05,.09),.7*smoothstep(.60,.70,sp*.5+fi*.5));o=mix(o,vec3(.58,.45,.32),.45*vein(p*1.8,.06,9.));
   }
   return clamp(o*(.94+.12*f),0.,1.);
 }`
@@ -157,22 +167,18 @@ function Slab({ stone, w, h, span }) {
 
 const TONES = ["White", "Grey", "Black", "Warm", "Color"]
 const STONES = [
-    { name: "Bardiglio", tone: "Grey", type: "Marble", origin: "Italy", texture: "grey", text: "Medium grey ground crossed by fine white veins. The calm base for kitchens and baths." },
-    { name: "Calacatta Gold", tone: "White", type: "Marble", origin: "Italy", texture: "calacatta", text: "Bright white with wide grey movement and touches of gold. Made to be the centrepiece." },
-    { name: "Nero Marquina", tone: "Black", type: "Marble", origin: "Spain", texture: "nero", text: "Deep black with sharp white lightning. High contrast for bars, fireplaces and stairs." },
-    { name: "Verde Guatemala", tone: "Color", type: "Marble", origin: "India", texture: "verde", text: "Dark forest green with a lighter web of veins. Strong character on a single wall." },
-    { name: "Travertine", tone: "Warm", type: "Travertine", origin: "Mexico", texture: "travertine", text: "Warm horizontal bands with natural pores. At home on floors, facades and terraces." },
-    { name: "Statuario", tone: "White", type: "Marble", origin: "Italy", texture: "statuario", text: "Clean white with soft, bold grey strokes. Classic for bathrooms and large slabs." },
-    { name: "Rosso Levanto", tone: "Color", type: "Marble", origin: "Italy", texture: "rosso", text: "Wine red broken by white and dark veins. Rich in small, precise pieces." },
-    { name: "Grigio Carnico", tone: "Grey", type: "Marble", origin: "Italy", texture: "carnico", text: "Charcoal grey with bright diagonal veins. Elegant on islands and counters." },
-    { name: "Crema Marfil", tone: "Warm", type: "Marble", origin: "Spain", texture: "crema", text: "Even, creamy beige. Brings light to floors and wide spaces." },
-    { name: "Giallo Siena", tone: "Warm", type: "Marble", origin: "Italy", texture: "siena", text: "Golden yellow with brown fractures. A warm accent with a long history." },
-    { name: "Emperador Dark", tone: "Warm", type: "Marble", origin: "Spain", texture: "emperador", text: "Chocolate brown with a net of light veins. Deep and cosy for vanities and studies." },
-    { name: "Rosa Portogallo", tone: "Color", type: "Marble", origin: "Portugal", texture: "rosa", text: "Soft pink with cream and grey veins. Delicate, never flat." },
+    { name: "Silver Shadow", tone: "Grey", type: "Marble", origin: "Italy", texture: "grey", text: "Medium grey, fine white veins." },
+    { name: "Calacatta Oro", tone: "White", type: "Marble", origin: "Italy", texture: "calacatta", text: "Bright white with touches of gold." },
+    { name: "Nero Marquina", tone: "Black", type: "Marble", origin: "Spain", texture: "nero", text: "Deep black, white lightning." },
+    { name: "Statuario Venato", tone: "White", type: "Marble", origin: "Italy", texture: "statuario", text: "Clean white, bold grey strokes." },
+    { name: "Amber Onyx", tone: "Warm", type: "Onyx", origin: "Iran", texture: "onyx", text: "Honey bands that glow." },
+    { name: "Travertine Beige", tone: "Warm", type: "Travertine", origin: "Turkey", texture: "travertine", text: "Warm bands, natural pores." },
+    { name: "Forest Green", tone: "Color", type: "Granite", origin: "India", texture: "verde", text: "Deep green, a web of light." },
+    { name: "Blue Bahia", tone: "Color", type: "Granite", origin: "Brazil", texture: "bahia", text: "Intense blue, clouds of white." },
 ]
 
 const CSS = `
-.edp{--bg:#0f0e13;--ink:#fff;--mut:#a5a3ad;--pill:#26252b;container-type:inline-size;width:100%;color:var(--ink);font-family:Manrope,"Manrope Placeholder",system-ui,sans-serif;font-size:16px;line-height:1.5;text-align:left}
+.edp{--bg:#101014;--ink:#fff;--mut:#a5a3ad;--pill:#28282c;container-type:inline-size;width:100%;color:var(--ink);font-family:Manrope,"Manrope Placeholder",system-ui,sans-serif;font-size:16px;line-height:1.5;text-align:left}
 .edp *{box-sizing:border-box;min-width:0}
 .edp button,.edp a{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
 .edp :focus-visible{outline:2px solid #fff;outline-offset:3px}
@@ -182,21 +188,21 @@ const CSS = `
 .edp-tones{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 28px}
 .edp-tones button{border:0;border-radius:99px;background:var(--pill);padding:0 20px;min-height:44px;font-size:15px;transition:background .25s,color .25s}
 .edp-tones button:hover{background:#37363e}
-.edp-tones button[aria-pressed=true]{background:#fff;color:#0f0e13}
+.edp-tones button[aria-pressed=true]{background:#fff;color:#101014}
 .edp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 16px;list-style:none;margin:0;padding:0}
 .edp-card{display:block;width:100%;border:0;background:none;padding:0;text-align:left}
 .edp-pic{display:block;position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#1b1a20}
 .edp-pic canvas,.edp-pic img,.edp-big canvas,.edp-big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .edp-pic canvas,.edp-pic img{transition:transform .9s cubic-bezier(.16,1,.3,1)}
 .edp-card:hover .edp-pic>*:first-child{transform:scale(1.06)}
-.edp-go{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:#0f0e13;display:grid;place-items:center;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.edp-go{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:#101014;display:grid;place-items:center;transition:transform .4s cubic-bezier(.16,1,.3,1)}
 .edp-card:hover .edp-go{transform:rotate(45deg)}
 .edp-name{display:block;font-size:18px;font-weight:500;letter-spacing:-.01em;margin-top:12px}
 .edp-sub{display:block;color:var(--mut);font-size:14px}
 .edp-dlg{border:0;padding:0;background:#19181e;color:#fff;border-radius:14px;width:min(980px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;margin:auto}
 .edp-dlg::backdrop{background:rgba(8,7,11,.78)}
 .edp-in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-.edp-big{position:relative;min-height:min(560px,70dvh);background:#26252b}
+.edp-big{position:relative;min-height:min(560px,70dvh);background:#28282c}
 .edp-info{padding:32px;display:flex;flex-direction:column;align-items:flex-start}
 .edp-info h3{font-weight:500;font-size:36px;line-height:1.1;letter-spacing:-.03em;margin:auto 0 14px}
 .edp-info p{margin:0;color:#c9c7d0}
@@ -204,7 +210,7 @@ const CSS = `
 .edp-info dt{color:var(--mut)}.edp-info dd{margin:0}
 .edp .edp-cta{display:inline-flex;align-items:center;gap:22px;background:#2c2b32;border-radius:99px;padding:6px 6px 6px 22px;font-size:15px;transition:background .25s}
 .edp .edp-cta:hover{background:#3a3942}
-.edp-cta i{width:40px;height:40px;border-radius:50%;background:#fff;color:#0f0e13;display:grid;place-items:center}
+.edp-cta i{width:40px;height:40px;border-radius:50%;background:#fff;color:#101014;display:grid;place-items:center}
 .edp-nav{display:flex;gap:8px;align-self:stretch;margin-bottom:28px}
 .edp-nav button{width:44px;height:44px;border-radius:50%;border:0;background:#2c2b32;display:grid;place-items:center}
 .edp-nav button:hover{background:#3a3942}

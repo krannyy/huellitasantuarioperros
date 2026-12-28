@@ -21,7 +21,7 @@ function toRgb(color) {
  * @framerIntrinsicHeight 740
  */
 export default function MarbleHero(props) {
-    const { background = "#0F0E13", speed = 1, radius = 10, label = "A grey marble block is cut and opens into six different stones", style } = props
+    const { background = "#101014", speed = 1, radius = 10, label = "A grey marble block is cut and opens into six different stones", style } = props
     const ref = useRef(null)
     useEffect(() => {
         const canvas = ref.current
@@ -54,7 +54,7 @@ export default function MarbleHero(props) {
 }
 
 addPropertyControls(MarbleHero, {
-    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#0F0E13" },
+    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#101014" },
     speed: { type: ControlType.Number, title: "Velocidad", defaultValue: 1, min: 0.3, max: 2, step: 0.1 },
     radius: { type: ControlType.Number, title: "Esquinas", defaultValue: 10, min: 0, max: 60 },
     label: { type: ControlType.String, title: "Descripción", defaultValue: "A grey marble block is cut and opens into six different stones" },

@@ -14,14 +14,14 @@ function toRgb(color) {
 }
 
 const LAYERS = [
-    { name: "Bardiglio", text: "Medium grey, fine white veins.", texture: "grey" },
-    { name: "Calacatta Gold", text: "Bright white with touches of gold.", texture: "calacatta" },
-    { name: "Verde Guatemala", text: "Forest green, a web of light.", texture: "verde" },
-    { name: "Giallo Siena", text: "Golden, with brown fractures.", texture: "siena" },
+    { name: "Silver Shadow", text: "Medium grey, fine white veins.", texture: "grey" },
+    { name: "Calacatta Oro", text: "Bright white with touches of gold.", texture: "calacatta" },
+    { name: "Forest Green", text: "Deep green, a web of light.", texture: "verde" },
+    { name: "Amber Onyx", text: "Honey bands that glow.", texture: "onyx" },
     { name: "Nero Marquina", text: "Deep black, white lightning.", texture: "nero" },
-    { name: "Travertine", text: "Warm bands, natural pores.", texture: "travertine" },
-    { name: "Rosso Levanto", text: "Wine red, broken by white.", texture: "rosso" },
-    { name: "Emperador Dark", text: "Chocolate, a net of fine veins.", texture: "emperador" },
+    { name: "Travertine Beige", text: "Warm bands, natural pores.", texture: "travertine" },
+    { name: "Blue Bahia", text: "Intense blue, clouds of white.", texture: "bahia" },
+    { name: "Statuario Venato", text: "Clean white, bold grey strokes.", texture: "statuario" },
 ]
 
 const CSS = `
@@ -39,7 +39,7 @@ const CSS = `
 .eds-c{left:5.5cqw;right:5.5cqw;top:max(11cqh,84px);text-align:center}.eds-c h2{font-size:clamp(38px,min(5.4cqw,10cqh),88px)}
 .eds-d{left:5.5cqw;right:5.5cqw;bottom:6cqh;text-align:center}.eds-d h3,.eds-d h2{font-size:clamp(38px,min(6cqw,11cqh),100px)}
 .eds-d p{margin-top:.45em}
-.eds-cta{display:inline-flex;align-items:center;gap:26px;margin-top:22px;background:#2c2b32;border-radius:99px;padding:7px 8px 7px 24px;font-size:16px;color:#fff;text-decoration:none;transition:background .25s}
+.eds-cta{display:inline-flex;align-items:center;gap:26px;margin-top:22px;background:#28282c;border-radius:99px;padding:7px 8px 7px 24px;font-size:16px;color:#fff;text-decoration:none;transition:background .25s}
 .eds-cta:hover{background:#3a3942}.eds-cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .eds-cta i{width:42px;height:42px;border-radius:50%;background:#fff;color:#0f0e13;display:grid;place-items:center}
 @container (max-aspect-ratio:1/1){.eds-b{top:auto;bottom:8cqh;width:auto;right:5.5cqw;translate:none}.eds-a{bottom:10cqh}}
@@ -54,7 +54,7 @@ const CSS = `
  */
 export default function MarbleScroll(props) {
     const {
-        background = "#0F0E13",
+        background = "#101014",
         title = "The adequate materials, to build your vision",
         blockTitle = "It starts as one block.",
         cutTitle = "Then comes the cut.",
@@ -168,7 +168,7 @@ addPropertyControls(MarbleScroll, {
     ctaText: { type: ControlType.String, title: "Botón", defaultValue: "Take a look at our catalog" },
     ctaLink: { type: ControlType.Link, title: "Enlace", defaultValue: "#catalog" },
     length: { type: ControlType.Number, title: "Duración", defaultValue: 1, min: 0.6, max: 2, step: 0.1 },
-    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#0F0E13" },
+    background: { type: ControlType.Color, title: "Fondo", defaultValue: "#101014" },
     stones: {
         type: ControlType.Array,
         title: "Piedras",
